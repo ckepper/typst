@@ -15,7 +15,7 @@
 use std::num::NonZeroU16;
 use std::ops::ControlFlow;
 
-use ecow::EcoVec;
+use ecow::{EcoVec, eco_format};
 use krilla::tagging::{ArtifactType, ListNumbering, Tag, TagKind};
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
@@ -199,7 +199,8 @@ pub fn build(document: &PagedDocument, options: &PdfOptions) -> SourceResult<Tre
     #[allow(clippy::iter_over_hash_type)]
     for (loc, children) in tree.logical_children.iter() {
         let located = (tree.groups.by_loc(loc))
-            .expect_internal("parent group")
+            .expect_internal("missing parent group")
+            .map_err(|err| err.with_hint(eco_format!("loc: {loc:?}")))
             .at(Span::detached())?;
 
         if let Some(a11y) = options.standards.config.validators().accessibility()
@@ -252,8 +253,8 @@ fn visit_frame(tree: &mut TreeBuilder, frame: &Frame) -> SourceResult<()> {
                     visit_end_tag(tree, *loc)?;
                 }
             }
-            FrameItem::Text(_) => (),
-            FrameItem::Shape(..) => (),
+            FrameItem::Text(t) => eprintln!("  TEXT: {:?}", t.text),
+            FrameItem::Shape(..) => eprintln!("  SHAPE"),
             FrameItem::Image(..) => (),
             FrameItem::Link(..) => (),
         }
@@ -276,6 +277,8 @@ fn visit_group_frame(tree: &mut TreeBuilder, group: &GroupItem) -> SourceResult<
         return visit_frame(tree, &group.frame);
     };
 
+    eprintln!(">>> {parent:?}");
+
     // Push the logical child.
     let prev = tree.current();
     let stack_idx = tree.stack.len();
@@ -288,6 +291,8 @@ fn visit_group_frame(tree: &mut TreeBuilder, group: &GroupItem) -> SourceResult<
     // Pop logical child.
     pop_logical_child(tree, parent, stack_idx);
     tree.progressions.push(prev);
+
+    eprintln!("<<< {parent:?}");
 
     Ok(())
 }
@@ -324,11 +329,13 @@ fn pop_logical_child(tree: &mut TreeBuilder, parent: FrameParent, stack_idx: usi
 }
 
 fn visit_start_tag(tree: &mut TreeBuilder, elem: &Content) {
+    eprintln!("{} loc {:?}", elem.elem().name(), elem.location());
     let group_id = progress_tree_start(tree, elem);
     tree.progressions.push(group_id);
 }
 
 fn visit_end_tag(tree: &mut TreeBuilder, loc: Location) -> SourceResult<()> {
+    eprintln!("end {loc:?}");
     let group = progress_tree_end(tree, loc)?;
     tree.progressions.push(group);
     Ok(())

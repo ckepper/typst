@@ -93,6 +93,31 @@ pub struct RotateElem {
     #[default(false)]
     pub reflow: bool,
 
+    /// Whether the rotated content may break across pages.
+    ///
+    /// Only has an effect for a reflowing (`{reflow: true}`) quarter-turn
+    /// rotation (`{90deg}` or `{270deg}`). Like LaTeX's `lscape`, pages keep
+    /// their orientation while the rotated content — typically a wide table — is
+    /// laid out sideways and continues across as many pages as it needs. The
+    /// content must itself be breakable (e.g. via `{set block(breakable: true)}`)
+    /// and always starts on a fresh region.
+    ///
+    /// In a two-sided document (pages with `{inside}`/`{outside}` margins),
+    /// slices on pages mirrored by the binding are turned a further `{180deg}`
+    /// so the content faces the outside edge consistently across the spread.
+    /// Plain `{binding}` without such margins does not trigger this.
+    ///
+    /// ```example
+    /// >>> #set page(height: 4cm)
+    /// #show table: set block(breakable: true)
+    /// #rotate(-90deg, reflow: true, breakable: true, table(
+    ///   columns: 2,
+    ///   ..range(1, 20).map(n => ([#n], [#(n * n)])).flatten(),
+    /// ))
+    /// ```
+    #[default(false)]
+    pub breakable: bool,
+
     /// The content to rotate.
     #[required]
     pub body: Content,

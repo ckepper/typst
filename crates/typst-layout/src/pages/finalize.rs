@@ -14,7 +14,7 @@ pub fn finalize(
     counter: &mut ManualPageCounter,
     tags: &mut Vec<Tag>,
     LayoutedPage {
-        inner,
+        mut inner,
         mut margin,
         margin_two_sided,
         mut bleed,
@@ -39,6 +39,14 @@ pub fn finalize(
     if bleed_two_sided && swap {
         std::mem::swap(&mut bleed.left, &mut bleed.right);
     }
+
+    // Resolve breakable-rotation flip markers on every page (so none reach
+    // export), applying the 180° flip only on mirrored pages of a two-sided
+    // layout — there rotated tables face outward consistently across the
+    // recto/verso spread. The scan is read-only, so marker-free pages (the
+    // common case) don't clone; a "produced markers" flag on `LayoutedPage`
+    // could skip it entirely if it ever shows up in a profile.
+    inner.resolve_outward_flip(margin_two_sided && swap);
 
     // Create a frame for the full page.
     let mut frame = Frame::hard(inner.size() + margin.sum_by_axis());

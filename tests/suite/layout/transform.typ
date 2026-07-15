@@ -202,3 +202,114 @@ Hello #skewed[World]!
 #scale(x: -100%, y: -100%)[hey]
 #set text(size: -1em)
 #scale(x: -100%, y: -100%)[hey]
+
+--- transform-rotate-breakable paged ---
+// An opted-in reflowing 90° rotation breaks its content across pages
+// (lscape-style), keeping the page orientation. Content that would overflow a
+// single page continues on the next one.
+#set page(width: 3cm, height: 4cm, margin: 2mm)
+#rotate(-90deg, reflow: true, breakable: true, block(breakable: true, lorem(30)))
+
+--- transform-rotate-breakable-partial paged ---
+// When the rotated block does not start on a fresh region, it advances to the
+// next full region first (so all slices see the full page height).
+#set page(width: 3cm, height: 4cm, margin: 2mm)
+Intro.
+#rotate(-90deg, reflow: true, breakable: true, block(breakable: true, lorem(20)))
+
+--- transform-rotate-breakable-off-by-default paged ---
+// Without `breakable: true`, a reflowing 90° rotation stays a single rigid
+// frame (which may overflow), preserving the previous behaviour.
+#set page(width: 4cm, height: 4cm, margin: 2mm)
+#rotate(90deg, reflow: true)[Hello]
+
+--- transform-rotate-breakable-oblique paged ---
+// `breakable` has no effect on oblique angles; they stay rigid.
+#set page(width: 4cm, height: 4cm, margin: 2mm)
+#rotate(30deg, reflow: true, breakable: true)[Hello]
+
+--- issue-6979-rotate-breakable-table paged ---
+// Wide table rotated 90° and broken across pages, with a repeating header.
+#set page(width: 4cm, height: 5cm, margin: 2mm)
+#show table: set block(breakable: true)
+#rotate(-90deg, reflow: true, breakable: true, table(
+  columns: 3,
+  table.header(repeat: true)[N][x2][x3],
+  ..range(1, 16).map(n => ([#n], [#(n * 2)], [#(n * 3)])).flatten(),
+))
+
+--- transform-rotate-breakable-recto-verso paged ---
+// In a two-sided layout, a breakable rotation flips 180° on mirrored pages so
+// that rotated tables face outward across the recto/verso spread. Here the
+// table spans two pages: the first (recto) keeps the -90° orientation, the
+// second (verso) is flipped.
+#set page(
+  width: 4cm,
+  height: 5cm,
+  margin: (inside: 8mm, outside: 4mm, y: 3mm),
+  binding: left,
+)
+#show table: set block(breakable: true)
+#rotate(-90deg, reflow: true, breakable: true, table(
+  columns: 2,
+  ..range(1, 26).map(n => ([#n], [#(n * n)])).flatten(),
+))
+
+--- transform-rotate-breakable-angles paged ---
+// 90deg, 270deg, and 450deg (≡ 90deg) all take the breakable multi path.
+#set page(width: 3cm, height: 3cm, margin: 2mm)
+#let b = block(breakable: true, lorem(8))
+#rotate(90deg, reflow: true, breakable: true, b)
+#pagebreak()
+#rotate(270deg, reflow: true, breakable: true, b)
+#pagebreak()
+#rotate(450deg, reflow: true, breakable: true, b)
+
+--- transform-rotate-breakable-in-box paged ---
+// A bounded context (here a `box`) cannot break, so the breakable rotation
+// falls back to a single rigid frame instead of paginating.
+#set page(width: 6cm, height: 3cm, margin: 2mm)
+Before #box(rotate(-90deg, reflow: true, breakable: true, [tall])) after.
+
+--- transform-rotate-breakable-no-two-sided paged ---
+// `binding` alone, without inside/outside margins, is not a two-sided layout,
+// so no verso flip happens: every page keeps the same orientation.
+#set page(width: 4cm, height: 5cm, margin: 3mm, binding: left)
+#show table: set block(breakable: true)
+#rotate(-90deg, reflow: true, breakable: true, table(
+  columns: 2,
+  ..range(1, 26).map(n => ([#n], [#(n * n)])).flatten(),
+))
+
+--- transform-rotate-breakable-binding-right paged ---
+// Right binding mirrors on odd pages instead of even, so the flip alternation
+// is the opposite of the left-bound recto/verso test.
+#set page(
+  width: 4cm,
+  height: 5cm,
+  margin: (inside: 8mm, outside: 4mm, y: 3mm),
+  binding: right,
+)
+#show table: set block(breakable: true)
+#rotate(-90deg, reflow: true, breakable: true, table(
+  columns: 2,
+  ..range(1, 26).map(n => ([#n], [#(n * n)])).flatten(),
+))
+
+--- transform-rotate-breakable-footnote paged ---
+// Footnotes anchored inside breakable-rotated content reserve space that
+// shortens the following regions, which the uniform-height requirement cannot
+// represent. This currently errors rather than laying out wrong (see M3).
+#set page(width: 5cm, height: 5cm, margin: 3mm)
+#show table: set block(breakable: true)
+// Error: 1:2-4:3 breakable rotation requires all spanned pages to have the same height
+// Hint: 1:2-4:3 footnotes or floats inside the rotated content also reserve page space and are not yet supported here
+#rotate(-90deg, reflow: true, breakable: true, table(
+  columns: 2,
+  ..range(1, 12).map(n => ([#n], [x#footnote[note #n]])).flatten(),
+))
+
+--- transform-rotate-breakable-needs-reflow paged empty ---
+// Warning: 2-34 `breakable` rotation has no effect without `reflow: true`
+// Hint: 2-34 add `reflow: true` to let the rotation break across pages
+#rotate(90deg, breakable: true)[]

@@ -821,6 +821,7 @@ ff9ffb70bb4aad13c86fe697e97649d1 issue-6666-auto-hlines-around-footer
 512672b1f092bfb971ccdf09c04a9f8e issue-6680-gradient-linear-with-aspect-correction
 0193206bf0e046bb87528d6a6df9d60a issue-6869-image-zero-sized
 235e60046edf64f088ea9a8483e9ffaa issue-6961-tab-crlf-raw-indent
+3f0db49f94a84dce9d81494162153ecd issue-6979-rotate-breakable-table
 e6c3701e2842f398fcb0758a4f9533ab issue-7103-wrong-state-calculation
 db8f9c5dfa35d2bc3d14d90b43e77392 issue-7113-cjk-latin-spacing-shift
 4f81a8ca1011318abd32f9cbdf0dee3e issue-7178-svg-fallback-deadlock
@@ -1913,6 +1914,15 @@ f6de3385d5f162db0f00b8444dfe635e title-with-body
 9d329d3cf43b56d502d395cbe2db9474 transform-rotate
 95c2e993e7b982ec768b67dda6e09f69 transform-rotate-180deg
 1a254c3e192987354f49afbf80efabeb transform-rotate-and-scale
+7b1f0203999d95d64336fdf26655da8a transform-rotate-breakable
+38c70d518adc612f925c9fac2f72927e transform-rotate-breakable-angles
+bc9f05f9667df7cca07c5b432bf06e64 transform-rotate-breakable-binding-right
+c9e3f96792f558be985ba69a00ea24a5 transform-rotate-breakable-in-box
+db96ad27eb6395ea254551cefffe9ed1 transform-rotate-breakable-no-two-sided
+f5fac4b6b2ab354392086a541ef2e16f transform-rotate-breakable-oblique
+f7c2d9f72ffeb15ea191f694bdee736f transform-rotate-breakable-off-by-default
+5772fe9e6c1105ab7ba754f17c3deed6 transform-rotate-breakable-partial
+3f69299608e27c8985e3346a2c6fe3f2 transform-rotate-breakable-recto-verso
 2722c902b6adabd70ef15b338d431c85 transform-rotate-origin
 eb27b32b65a0b36ff34993fb4290ea81 transform-rotate-relative-sizing
 28b0112decf713a3cb5384ea6edfe895 transform-scale

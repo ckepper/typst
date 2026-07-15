@@ -1,7 +1,7 @@
 use comemo::Track;
 use ecow::{EcoVec, eco_format};
 use smallvec::smallvec;
-use typst_library::diag::{At, SourceResult, bail};
+use typst_library::diag::{At, SourceResult, bail, warning};
 use typst_library::foundations::{
     Content, Context, NativeElement, NativeRuleMap, Packed, Resolve, ShowFn, Smart,
     StyleChain, Synthesize, Target, dict,
@@ -721,8 +721,34 @@ const SCALE_RULE: ShowFn<ScaleElem> = |elem, _, _| {
     Ok(BlockElem::single_layouter(elem.clone(), crate::transforms::layout_scale).pack())
 };
 
-const ROTATE_RULE: ShowFn<RotateElem> = |elem, _, _| {
-    Ok(BlockElem::single_layouter(elem.clone(), crate::transforms::layout_rotate).pack())
+const ROTATE_RULE: ShowFn<RotateElem> = |elem, engine, styles| {
+    let breakable = elem.breakable.get(styles);
+    let reflow = elem.reflow.get(styles);
+    let orthogonal = crate::transforms::is_orthogonal_rotation(elem.angle.get(styles));
+
+    // An opted-in reflowing rotation by a quarter turn can break across pages
+    // (lscape-style), so it uses a multi-region layouter. Everything else keeps
+    // the rigid, single-frame behaviour.
+    if breakable && reflow && orthogonal {
+        Ok(BlockElem::multi_layouter(
+            elem.clone(),
+            crate::transforms::layout_rotate_multi,
+        )
+        .pack())
+    } else {
+        // `breakable` without `reflow` on a quarter turn is the usual mistake
+        // (breaking rides on reflow). Only warn there — the "add reflow" hint is
+        // wrong for oblique angles. A document-wide `set` can still trip it.
+        if breakable && !reflow && orthogonal {
+            engine.sink.warn(warning!(
+                elem.span(),
+                "`breakable` rotation has no effect without `reflow: true`";
+                hint: "add `reflow: true` to let the rotation break across pages"
+            ));
+        }
+        Ok(BlockElem::single_layouter(elem.clone(), crate::transforms::layout_rotate)
+            .pack())
+    }
 };
 
 const SKEW_RULE: ShowFn<SkewElem> = |elem, _, _| {

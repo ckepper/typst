@@ -348,6 +348,40 @@ impl Frame {
         }
     }
 
+    /// Clear every [`GroupItem::outward_flip`] marker in this frame, folding the
+    /// flip into the group's transform when `apply` is set (so its content faces
+    /// the other way). Called on every page at finalization — so markers never
+    /// reach export — with `apply` only on pages that mirror with the binding.
+    ///
+    /// The read-only [`Self::has_outward_flip`] pre-scan keeps the common,
+    /// marker-free case from cloning.
+    pub fn resolve_outward_flip(&mut self, apply: bool) {
+        if !self.has_outward_flip() {
+            return;
+        }
+        for (_, item) in Arc::make_mut(&mut self.items).iter_mut() {
+            if let FrameItem::Group(group) = item {
+                if let Some(flip) = group.outward_flip.take()
+                    && apply
+                {
+                    group.transform = flip.pre_concat(group.transform);
+                }
+                group.frame.resolve_outward_flip(apply);
+            }
+        }
+    }
+
+    /// Whether this frame contains an outward-flip marker anywhere in its tree.
+    /// A read-only scan, so it never clones shared frame data.
+    fn has_outward_flip(&self) -> bool {
+        self.items.iter().any(|(_, item)| match item {
+            FrameItem::Group(group) => {
+                group.outward_flip.is_some() || group.frame.has_outward_flip()
+            }
+            _ => false,
+        })
+    }
+
     /// Clip the contents of a frame to a clip curve.
     ///
     /// The clip curve can be the size of the frame in the case of a rectangular
@@ -527,6 +561,11 @@ pub struct GroupItem {
     /// thought of as inserting the elements at the end but still inside of the
     /// parent.
     pub parent: Option<FrameParent>,
+    /// A 180° flip that a breakable rotation stashes here so its content can
+    /// face outward on verso pages; folded into `transform` on mirrored pages by
+    /// [`Frame::resolve_outward_flip`]. An internal, finalization-only detail:
+    /// it is always reset to `None` before export, so exporters should ignore it.
+    pub outward_flip: Option<Transform>,
 }
 
 impl GroupItem {
@@ -538,6 +577,7 @@ impl GroupItem {
             clip: None,
             label: None,
             parent: None,
+            outward_flip: None,
         }
     }
 }

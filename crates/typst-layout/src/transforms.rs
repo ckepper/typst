@@ -5,8 +5,9 @@ use typst_library::engine::Engine;
 use typst_library::foundations::{Content, Packed, Resolve, Smart, StyleChain};
 use typst_library::introspection::Locator;
 use typst_library::layout::{
-    Abs, Axes, FixedAlignment, Frame, MoveElem, Point, Ratio, Region, Rel, RotateElem,
-    ScaleAmount, ScaleElem, Size, SkewElem, Transform,
+    Abs, Angle, Axes, FixedAlignment, Fragment, Frame, FrameItem, GroupItem, MoveElem,
+    Point, Ratio, Region, Regions, Rel, RotateElem, ScaleAmount, ScaleElem, Size,
+    SkewElem, Transform,
 };
 use typst_utils::Numeric;
 
@@ -59,6 +60,126 @@ pub fn layout_rotate(
         // TODO: Calculate new baseline after rotation
         false,
     )
+}
+
+/// Whether a rotation angle is an odd multiple of 90° (i.e. 90° or 270°).
+///
+/// These are the only rotations that map an upright rectangle onto another, so
+/// they alone can break across pages via [`layout_rotate_multi`]'s axis swap.
+pub fn is_orthogonal_rotation(angle: Angle) -> bool {
+    quarter_turns(angle).is_some_and(|turns| turns.rem_euclid(2) == 1)
+}
+
+/// The number of quarter turns an angle represents, if it is (very close to) a
+/// whole multiple of 90°. Returns `None` for oblique angles.
+fn quarter_turns(angle: Angle) -> Option<i32> {
+    let quarters = angle.to_deg() / 90.0;
+    let rounded = quarters.round();
+    // Guard against a saturating cast: an astronomically large angle would
+    // round to `i32::MAX` (odd) and be misclassified as an orthogonal rotation.
+    (rounded.abs() <= i32::MAX as f64 && (quarters - rounded).abs() < 1e-6)
+        .then_some(rounded as i32)
+}
+
+/// Layout a reflowing quarter-turn rotation that may break across regions.
+///
+/// The idea mirrors LaTeX's `lscape`: pages keep their orientation while the
+/// body is laid out sideways and paginated down the page's other axis. Since a
+/// 90° turn maps a rectangle onto a rectangle, we lay the body out into regions
+/// with the axes swapped, let the flow break it into slices, and rigidly rotate
+/// each slice into a page-oriented frame.
+#[typst_macros::time(span = elem.span())]
+pub fn layout_rotate_multi(
+    elem: &Packed<RotateElem>,
+    engine: &mut Engine,
+    locator: Locator,
+    styles: StyleChain,
+    regions: Regions,
+) -> SourceResult<Fragment> {
+    let angle = elem.angle.get(styles);
+
+    // Only paginate in an unbounded, page-like flow (a repeating final region).
+    // Bounded contexts — a box, a table cell, a fixed-height container — keep
+    // the rigid single-frame path: breaking a rotated label in a narrow cell is
+    // never wanted, and the axis swap below assumes a page-sized break axis.
+    if regions.last.is_none() {
+        let region = Region::new(regions.base(), regions.expand);
+        return layout_rotate(elem, engine, locator, styles, region).map(Fragment::frame);
+    }
+
+    // The axis swap below uses one uniform width (`regions.full`) for every
+    // slice, so pages of differing heights can't be represented; reject that
+    // rather than mislay out. (The early return guarantees `last` is `Some`.)
+    // These heights already include footnote/float space, so footnotes inside
+    // the rotated content — natural in a wide table — hit this too; the
+    // `-footnote` test pins it. A fix would measure against the spill regions.
+    if regions.backlog.iter().any(|&h| !h.approx_eq(regions.full))
+        || regions.last.is_some_and(|h| !h.approx_eq(regions.full))
+    {
+        bail!(
+            elem.span(),
+            "breakable rotation requires all spanned pages to have the same height";
+            hint: "footnotes or floats inside the rotated content also reserve \
+                   page space and are not yet supported here"
+        );
+    }
+
+    // If we start on a partially-filled region, the first slice lacks the full
+    // page height. Like `lscape` starting on a fresh page, emit an empty leading
+    // frame to advance; the block machinery drops a leading empty frame.
+    let lead_empty =
+        !regions.size.y.approx_eq(regions.full) && regions.size.y < regions.full;
+
+    // Swap the axes: body width = page height, break-height = page width.
+    // Expansion is swapped too, so nested `%`/`fr` content behaves as on a
+    // flipped page rather than shrinking.
+    let body_regions = Regions::repeat(
+        Size::new(regions.full, regions.size.x),
+        Axes::new(regions.expand.y, regions.expand.x),
+    );
+    let body = crate::layout_fragment(engine, &elem.body, locator, styles, body_regions)?;
+
+    // Bake the recto orientation into each slice, rotating about the origin: the
+    // bounding-box normalisation below cancels the pivot, so `origin` has no
+    // effect (as in the non-breakable reflow path). Verso pages need the other
+    // facing — a 180° flip about the slice centre (270° = 90° + 180°) — but the
+    // physical page number is only known at finalization, so we stash that flip
+    // via `mark_outward_flip` for the finalizer to apply on mirrored pages.
+    let transform = Transform::rotate(angle);
+    let mut frames = Vec::with_capacity(body.len() + usize::from(lead_empty));
+    if lead_empty {
+        frames.push(Frame::hard(Size::zero()));
+    }
+    for mut frame in body.into_frames() {
+        let (offset, size) = compute_bounding_box(frame.size(), transform);
+        frame.transform(transform);
+        frame.translate_visual(offset);
+        frame.set_size(size);
+        // The content's orientation changed, so any baseline is meaningless.
+        frame.clear_baseline();
+        frames.push(mark_outward_flip(frame));
+    }
+
+    Ok(Fragment::frames(frames))
+}
+
+/// Wrap a rotated slice in a group carrying the verso flip.
+///
+/// The flip is a 180° turn about the slice's centre, stashed in
+/// [`GroupItem::outward_flip`] for the finalizer to apply on mirrored pages.
+/// The dedicated group pivots on the slice centre and leaves the inner rotation
+/// untouched.
+fn mark_outward_flip(slice: Frame) -> Frame {
+    if slice.is_empty() {
+        return slice;
+    }
+    let size = slice.size();
+    let flip = Transform::rotate_at(Angle::deg(180.0), size.x / 2.0, size.y / 2.0);
+    let mut group = GroupItem::new(slice);
+    group.outward_flip = Some(flip);
+    let mut wrapper = Frame::soft(size);
+    wrapper.push(Point::zero(), FrameItem::Group(group));
+    wrapper
 }
 
 /// Layout the scaled content.

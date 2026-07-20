@@ -99,6 +99,20 @@ ad938013f7e83349fba1ea361db7f246 closure-without-params-non-atomic
 79c68a827aaded34d36c0612fe10b102 color-rotate-hue
 deeba65cb9f265841a1f94c0a472f159 color-saturation
 a2bc7d8dcb908647fa9494a451d7d592 color-spaces
+8492ecc566615fa988840b12dd09077d columns-balanced
+bd1233a376d1fffe7096f5a23434a0f1 columns-balanced-blocks
+06a475e9fdffb6516cd96db1cc41e735 columns-balanced-figures
+92f23d2f6eae88e4250d62b8115b0b1d columns-balanced-footnote-overflow
+c0ce14889d60fcb5d8a064a97a97c24e columns-balanced-footnotes
+90bc505fed9240df2ac9ed34be7b8af5 columns-balanced-leftover-2-3
+83032278eeba68bc31069018ad46639d columns-balanced-leftover-4
+cd2ca6352c13d1e349284452c0afcf8d columns-balanced-leftover-5
+f1cc4106fc313d5a12180f5741f23338 columns-balanced-leftover-6
+e42ea92abd4babbce30383b956f3646a columns-balanced-leftover-7
+97939b351858b9cf563dd289e6722a6a columns-balanced-lists
+034dcf0195cba7f6a69ce398abbc66f1 columns-balanced-pagebreak
+3672488e8d7ee67e6fbe808a42b3b0fb columns-balanced-tables
+70bccf67bfce62521198e0622d9e1891 columns-balanced-widow
 cc4b690f5771b9286e7a833551e0109e columns-colbreak-after-place
 f6db5c95be1a9a92e4b794403580fa64 columns-empty-second-column
 4b8e180702317152a96f132736bd60f5 columns-in-auto-sized-rect
@@ -180,7 +194,6 @@ e32d85331a6c4dff9620a3eb6e282a2b document-set-after-content
 0499c7cfac4ae5fdfec1d21031c4535d emph-and-strong-call-in-word
 2d62691b1060642de6ad5062702e9688 emph-double-underscore-empty-hint
 2704e3f06bda6f7422088ff157f0bbc3 emph-syntax
-36e4f7cd10f79971f4bea606676b00be enum-array-deprecated
 45e229323da8b6f4802838a0a25c47e4 enum-built-in-loop
 cd7410ddeb1ae680e382efc0ebb15551 enum-function-call
 419acd031a6770bf70e2687799a11a9c enum-in-align-centering
@@ -316,7 +329,7 @@ cae9e4e87ce63e0a3be8cde298cf5427 gradient-math-conic
 de4eb48f3300499bec530dd5b48c9a4a gradient-math-misc
 b0ce942acd695b5909c8204775be8ddc gradient-math-radial
 ec0a500c006cdc8066a2e791722b2b8c gradient-math-root
-344c967eb31d9b931ab6744b242edb4d gradient-math-underover
+cbf1869a9e8236f466068a8061eabb43 gradient-math-underover
 f21b13e2c0d00f1450f411db9bc01a4a gradient-negative-square-angles
 e6107d1880debe4809ae9dfe60ff62c4 gradient-presets
 1bd528444029a3d1114bff07aa446906 gradient-radial-aspect-ratio
@@ -845,6 +858,7 @@ e757b359586c26a3453ab45df86c1591 issue-8261-string-as-non-numeric
 49c58d52a09c8a0e2941f0c9b3e02a26 issue-8372-stretched-glyphs
 c09d6d3c63dcd6a04c2daea43e75e0cb issue-852-mat-type
 d2c75477a39f501e64b586e9154160c4 issue-8520-script-stylistic-set
+32f5c5d2ec1fa8f20c77ac7552e25131 issue-8648-enum-gap
 da43cee0ff9ba707d843f89147cd6be0 issue-886-args-sink
 9693e8d3687688b8ed78ae16ae815352 issue-color-mix-luma
 4c01dfc0d145e59abdb4413234dfd836 issue-columns-heading
@@ -1822,7 +1836,6 @@ ff65264f744f7a610caee14efc2dc7bd table-inset-fold
 b0f17ff177b01ed6ff2a30c33e555656 table-newlines
 f982dd7d55adde63da9e003dee3a0383 table-stroke-vline-position-left-and-right
 9ebf666c94d2264db79c4f7275dcb680 tags-textual
-120d3679f6f9389650000abd15bf4560 terms-array-deprecated
 951a5519fd762020a47339747a67518d terms-built-in-loop
 c3a6e1fabcb49e3a3301ded1464cd191 terms-constructor
 06ad03d831b207e77b02edc37c0db869 terms-grid
